@@ -33,7 +33,10 @@ uv sync
 
 ## Roadmap
 * **Important: switching to C++**
-* eSSVI
+* Numerical methods
+    * Binomial and trinomial trees
+    * Monte Carlo
+* Variance gamma
 * Rough Heston
 * Quadratic Rough Heston
     * Joint VIX SPX calibration
