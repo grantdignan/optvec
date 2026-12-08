@@ -1,5 +1,5 @@
 # optvec overview
-optvec is an open-source, header-only C++ library for pricing of financial derivatives
+optvec is an open-source, header-only C++ library for pricing financial derivatives
 
 Built for speed, optvec uses Eigen vectorization and OpenMP for calibration and pricing across strike-maturity grids. It uses Fang and Oosterlee's COS method to evaluate each model's characteristic function. Currently, the models supported are Black-Scholes, Merton Jump Diffusion, Heston, and Bates, though more will be coming.
 
