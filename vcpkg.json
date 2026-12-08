@@ -1,0 +1,12 @@
+{
+  "name": "optvec",
+  "version": "1.0.0",
+  "dependencies": ["eigen3"],
+  "features": {
+    "examples": {
+      "description": "Build examples",
+      "dependencies": ["ceres"]
+    }
+  },
+  "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489"
+}
