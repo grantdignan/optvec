@@ -30,10 +30,10 @@ struct ResidualFunctor {
 
   bool operator()(const double* const params, double* residual) const {
     Eigen::Map<const Eigen::ArrayXd> param_arr(params, 5);
-    std::pair<Eigen::ArrayXd, Eigen::ArrayXd> bound_pair = optvec::models::hestonBoundsMultiMaturity(
+    std::pair<Eigen::ArrayXd, Eigen::ArrayXd> bound_pair = optvec::models::heston_bounds_multi_maturity(
       x0_, tau_arr_, r_, param_arr, L_);
-    Eigen::ArrayXXd c_model =  optvec::multiStrikeMultiMaturity<optvec::models::hestonRegCf,
-      optvec::ComputationType::Price, optvec::Right::Call>(x0_, tau_arr_, strike_arr_, log_strike_arr_,
+    Eigen::ArrayXXd c_model =  optvec::multiStrikeMultiMaturity<optvec::models::heston_reg_cf,
+      optvec::ComputationType::price, optvec::Right::call>(x0_, tau_arr_, strike_arr_, log_strike_arr_,
       r_, N_, bound_pair.first, bound_pair.second, param_arr);
     Eigen::Map<Eigen::ArrayXXd>(residual, c_mkt_.rows(), c_mkt_.cols())
       = (c_mkt_ - c_model).unaryExpr([](double x) { return (std::isnan(x) ? 0.0 : x); });
@@ -43,19 +43,22 @@ struct ResidualFunctor {
 
 int main() {
   // Pull data
-  std::string line;
-  std::string cell;
-  std::size_t last;
-  std::ifstream file("tests/data.csv");
   std::vector<double> matBuffer;
   std::vector<double> tauVec;
   std::vector<double> strikeVec;
+
+  std::string line;
+  std::string cell;
+  std::size_t last;
+  
+  std::ifstream file("tests/data.csv");
   std::getline(file, line);
   std::stringstream ss(line);
   std::getline(ss, cell, ',');
   while (std::getline(ss, cell, ',')) {
     strikeVec.push_back(std::stod(cell));
   }
+  
   while (std::getline(file, line)) {
     std::stringstream ss(line);
     std::getline(ss, cell, ',');
@@ -72,6 +75,7 @@ int main() {
   
   int rows = static_cast<int>(tauVec.size());
   int cols = static_cast<int>(strikeVec.size());
+  
   Eigen::Map<Eigen::Array<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>> c_mkt(matBuffer.data(), rows, cols);
   Eigen::Map<Eigen::ArrayXd> tau_arr(tauVec.data(), tauVec.size());
   Eigen::Map<Eigen::ArrayXd> strike_arr(strikeVec.data(), strikeVec.size());
@@ -84,16 +88,23 @@ int main() {
     (new ResidualFunctor(std::log(7297.07), tau_arr, strike_arr, log_strike_arr, 0.05, 256, 12.0, c_mkt),
      ceres::TAKE_OWNERSHIP, c_mkt.size());
   problem.AddResidualBlock(cost_function, nullptr, params);
+
+  // v0
   problem.SetParameterLowerBound(params, 0, 1e-3);
   problem.SetParameterUpperBound(params, 0, 0.5);
+  // theta
   problem.SetParameterLowerBound(params, 1, 1e-2);
   problem.SetParameterUpperBound(params, 1, 0.5);
+  // kappa
   problem.SetParameterLowerBound(params, 2, 0.5);
   problem.SetParameterUpperBound(params, 2, 20.0);
+  // sigma
   problem.SetParameterLowerBound(params, 3, 0.3);
   problem.SetParameterUpperBound(params, 3, 5.0);
+  // rho
   problem.SetParameterLowerBound(params, 4, -0.999);
   problem.SetParameterUpperBound(params, 4, -0.2);
+
   ceres::Solver::Options options;
   ceres::Solver::Summary summary;
   ceres::Solve(options, &problem, &summary);
