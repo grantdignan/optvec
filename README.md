@@ -38,13 +38,13 @@ double tau = 7.0/365.0; // time to maturity
 double r = 0.05; // risk-free rate
 Eigen::ArrayXd param_arr = {0.2};
 double L = 12.0; // cumulant width parameter, 12 is usually good
-auto [a, b] = optvec::models::blackScholesBoundsSingleMaturity(x0, tau, r, param_arr, L);
+auto [a, b] = optvec::models::black_scholes_bounds_single_maturity(x0, tau, r, param_arr, L);
 
 double strike = 100.0;
 double log_strike = std::log(strike);
 double N = 128; // number of cosine terms
-double call = optvec::singleContract<optvec::models::blackScholesRegCf,
-  optvec::ComputationType::Call, optvec::Right::Call>(
+double call = optvec::single_contract<optvec::models::black_scholes_reg_cf,
+  optvec::ComputationType::price, optvec::Right::call>(
     x0,
     tau,
     strike,

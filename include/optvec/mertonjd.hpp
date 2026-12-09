@@ -10,7 +10,7 @@
 
 namespace optvec {
   namespace models {
-    inline Eigen::ArrayXcd mjdRegCf(
+    inline Eigen::ArrayXcd mjd_reg_cf(
       const Eigen::ArrayXcd& u,
       double x0,
       double tau,
@@ -35,7 +35,7 @@ namespace optvec {
       return (i*u_complex*x0 + drift + psi1 + psi2).exp();
     }
 
-    inline std::pair<double, double> mjdBoundsSingleMaturity(
+    inline std::pair<double, double> mjd_bounds_single_maturity(
       double x0,
       double tau,
       double r,
@@ -55,7 +55,7 @@ namespace optvec {
       return {c1 - L*std::sqrt(std::abs(c2)), c1 + L*std::sqrt(std::abs(c2))};
     }
     
-    inline std::pair<Eigen::ArrayXd, Eigen::ArrayXd> mjdBoundsMultiMaturity(
+    inline std::pair<Eigen::ArrayXd, Eigen::ArrayXd> mjd_bounds_multi_maturity(
       double x0,
       const Eigen::ArrayXd& tau,
       double r,

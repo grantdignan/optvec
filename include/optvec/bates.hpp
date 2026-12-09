@@ -10,7 +10,7 @@
 
 namespace optvec {
   namespace models {
-    inline Eigen::ArrayXcd batesRegCf(
+    inline Eigen::ArrayXcd bates_reg_cf(
       const Eigen::ArrayXcd& u,
       double x0,
       double tau,
@@ -28,7 +28,7 @@ namespace optvec {
       const std::complex<double> i(0.0, 1.0);
       const Eigen::ArrayXcd u_complex = u.cast<std::complex<double>>();
 
-      const double inv_sigma_sq = detail::invSquare(sigma);
+      const double inv_sigma_sq = detail::inv_square(sigma);
       const double sigmaj_sq = detail::square(sigmaj);
       const Eigen::ArrayXcd a = rho*sigma*i*u_complex;
       const Eigen::ArrayXcd d = ((a - kappa).square() + detail::square(sigma)*(i*u_complex
@@ -48,7 +48,7 @@ namespace optvec {
       return (i*u_complex*x0 + C + D*v0 + jump).exp();
     }
 
-    inline Eigen::ArrayXcd batesVegaCf(
+    inline Eigen::ArrayXcd bates_vega_cf(
       const Eigen::ArrayXd& u,
       double x0,
       double tau,
@@ -66,7 +66,7 @@ namespace optvec {
       const std::complex<double> i(0.0, 1.0);
       const Eigen::ArrayXcd u_complex = u.cast<std::complex<double>>();
 
-      const double inv_sigma_sq = detail::invSquare(sigma);
+      const double inv_sigma_sq = detail::inv_square(sigma);
       const double sigmaj_sq = detail::square(sigmaj);
       const Eigen::ArrayXcd a = rho*sigma*i*u_complex;
       const Eigen::ArrayXcd d = ((a - kappa).square() + detail::square(sigma)*(i*u_complex
@@ -86,7 +86,7 @@ namespace optvec {
       return 2*D*std::sqrt(v0)*(i*u_complex*x0 + C + D*v0 + jump).exp();
     }
 
-    inline std::pair<double, double> batesBoundsSingleMaturity(
+    inline std::pair<double, double> bates_bounds_single_maturity(
       double x0,
       double tau,
       double r,
@@ -122,7 +122,7 @@ namespace optvec {
       return {c1 - L*std::sqrt(std::abs(c2)), c1 + L*std::sqrt(std::abs(c2))};
     }
     
-    inline std::pair<Eigen::ArrayXd, Eigen::ArrayXd> batesBoundsMultiMaturity(
+    inline std::pair<Eigen::ArrayXd, Eigen::ArrayXd> bates_bounds_multi_maturity(
       double x0,
       const Eigen::ArrayXd& tau,
       double r,

@@ -9,21 +9,21 @@
 #include <omp.h>
 
 namespace optvec {
-  enum class ComputationType {Price, Greek};
-  enum class Right {Call, Put};
-  enum class Greek {Delta, Gamma, None};
+  enum class ComputationType {price, greek};
+  enum class Right {call, put};
+  enum class Greek {delta, gamma, none};
 
   // Payoff coefficients
   // Call -> v_k = ∫(e^y-strike)cos(u_k(y-a))dy    Put -> v_k = ∫(strike-e^y)cos(u_k(y-a))dy
   template<Right right>
-  Eigen::ArrayXd payoffSingleContract(
+  Eigen::ArrayXd payoff_single_contract(
     double strike,
     double log_strike,
     double a,
     double b,
     const Eigen::ArrayXd& u
   ) {
-    if constexpr(right == Right::Call) {
+    if constexpr(right == Right::call) {
       double c = std::max(a, log_strike); // Lower integration limit to ensure positive payoff c = max(lnk, a)
       double expc = std::exp(c);
       double expb = std::exp(b);
@@ -59,14 +59,14 @@ namespace optvec {
   }
 
   template<Right right>
-  Eigen::ArrayXXd payoffMultiStrike(
+  Eigen::ArrayXXd payoff_multi_strike(
     const Eigen::ArrayXd& strike_arr,
     const Eigen::ArrayXd& log_strike_arr,
     double a,
     double b,
     const Eigen::ArrayXd& u
   ) {
-    if constexpr (right == Right::Call) {
+    if constexpr (right == Right::call) {
       Eigen::ArrayXd c = log_strike_arr.max(a);
       Eigen::ArrayXd expc = c.exp();
       double expb = std::exp(b);
@@ -104,7 +104,7 @@ namespace optvec {
   }
 
   template<auto cf, ComputationType type, Greek greek>
-  Eigen::ArrayXd charfunFactor(
+  Eigen::ArrayXd charfun_factor(
     double x0,
     double tau,
     double r,
@@ -118,19 +118,19 @@ namespace optvec {
     phi(0) = std::complex<double>(1.0, 0.0);
     Eigen::ArrayXd minus_ua = -a*u;
     
-    if constexpr (type == ComputationType::Price) {
+    if constexpr (type == ComputationType::price) {
       // Re[ϕe^(-iua)] = Re[ϕ]cos(-ua)+Im[ϕ]sin(-ua)
       Eigen::ArrayXd a_k = 2*(phi.real()*minus_ua.cos() - phi.imag()*minus_ua.sin())/l;
       a_k(0) *= 0.5;
 
       return a_k;
-    } else if constexpr (type == ComputationType::Greek && greek == Greek::Delta) {
+    } else if constexpr (type == ComputationType::greek && greek == Greek::delta) {
       // Re[iuϕe^(-iua)] = u(-Re[ϕ]sin(-ua)-Im[ϕ]cos(-ua))
       Eigen::ArrayXd a_k = 2*u*(-phi.real()*minus_ua.sin() - phi.imag()*minus_ua.cos())/l;
       a_k(0) *= 0.5;
 
       return a_k;
-    } else if constexpr (type == ComputationType::Greek && greek == Greek::Gamma) {
+    } else if constexpr (type == ComputationType::greek && greek == Greek::gamma) {
       // Re[ϕe^(-iua)(-iu+(iu)^2)] = u(cos(-ua)(Im[ϕ]-uRe[ϕ]) + sin(-ua)(Re[ϕ]+uIm[ϕ]))
       Eigen::ArrayXd a_k = 2*u*(minus_ua.cos()*(phi.imag() - u*phi.real())
         + minus_ua.sin()*(phi.real() + u*phi.imag()))/l;
@@ -138,15 +138,15 @@ namespace optvec {
 
       return a_k;
     } else {
-      static_assert(!(type == ComputationType::Price && greek != Greek::None) &&
-        !(type == ComputationType::Greek && greek == Greek::None),
+      static_assert(!(type == ComputationType::price && greek != Greek::none) &&
+        !(type == ComputationType::greek && greek == Greek::none),
         "Invalid ComputationType and Greek combination"
       );
     }
   }
 
-  template<auto cf, ComputationType type, Right right, Greek greek = Greek::None>
-  double singleContract(
+  template<auto cf, ComputationType type, Right right, Greek greek = Greek::none>
+  double single_contract(
     double x0,
     double tau,
     double strike,
@@ -161,18 +161,18 @@ namespace optvec {
     Eigen::ArrayXd k = Eigen::ArrayXd::LinSpaced(N, 0, N-1);
     Eigen::ArrayXd u = k*std::numbers::pi_v<double>/l;
 
-    static_assert(!(type == ComputationType::Price && greek != Greek::None) &&
-      !(type == ComputationType::Greek && greek == Greek::None),
+    static_assert(!(type == ComputationType::price && greek != Greek::none) &&
+      !(type == ComputationType::greek && greek == Greek::none),
       "Invalid ComputationType and Greek combination"
     );
 
-    Eigen::ArrayXd v = payoffSingleContract<right>(strike, log_strike, a, b, u);
-    Eigen::ArrayXd a_k = charfunFactor<cf, type, greek>(x0, tau, r, a, b, l, u, param_arr);
+    Eigen::ArrayXd v = payoff_single_contract<right>(strike, log_strike, a, b, u);
+    Eigen::ArrayXd a_k = charfun_factor<cf, type, greek>(x0, tau, r, a, b, l, u, param_arr);
 
-    if constexpr (greek == Greek::None) {
+    if constexpr (greek == Greek::none) {
       double computation = std::exp(-r*tau)*(v*a_k).sum();
       return computation;
-    } else if constexpr (greek == Greek::Delta) {
+    } else if constexpr (greek == Greek::delta) {
       double computation = std::exp(-r*tau)*(v*a_k).sum()/std::exp(x0);
       return computation;
     } else {
@@ -181,8 +181,8 @@ namespace optvec {
     }
   }
   
-  template<auto cf, ComputationType type, Right right, Greek greek = Greek::None>
-  Eigen::ArrayXd singleStrikeMultiMaturity(
+  template<auto cf, ComputationType type, Right right, Greek greek = Greek::none>
+  Eigen::ArrayXd single_strike_multi_maturity(
     double x0,
     const Eigen::ArrayXd& tau_arr,
     double strike,
@@ -195,8 +195,8 @@ namespace optvec {
   ) {
     Eigen::ArrayXd k = Eigen::ArrayXd::LinSpaced(N, 0, N-1);
 
-    static_assert(!(type == ComputationType::Price && greek != Greek::None) &&
-      !(type == ComputationType::Greek && greek == Greek::None),
+    static_assert(!(type == ComputationType::price && greek != Greek::none) &&
+      !(type == ComputationType::greek && greek == Greek::none),
       "Invalid ComputationType and Greek combination"
     );
 
@@ -216,12 +216,12 @@ namespace optvec {
         l = b - a;
         u = k*std::numbers::pi_v<double>/l;
 
-        v = payoffSingleContract<right>(strike, log_strike, a, b, u);
-        a_k = charfunFactor<cf, type, greek>(x0, tau_arr(t), r , a, b, l, u, param_arr);
+        v = payoff_single_contract<right>(strike, log_strike, a, b, u);
+        a_k = charfun_factor<cf, type, greek>(x0, tau_arr(t), r , a, b, l, u, param_arr);
 
-        if constexpr (greek == Greek::None) {
+        if constexpr (greek == Greek::none) {
           computation(t) = std::exp(-r*tau_arr(t))*(v*a_k).sum();
-        } else if constexpr (greek == Greek::Delta) {
+        } else if constexpr (greek == Greek::delta) {
           computation(t) = std::exp(-r*tau_arr(t))*(v*a_k).sum()/std::exp(x0);
         } else {
           computation(t) = std::exp(-r*tau_arr(t))*(v*a_k).sum()/std::exp(2*x0);
@@ -231,8 +231,8 @@ namespace optvec {
     return computation;
   }
 
-  template<auto cf, ComputationType type, Right right, Greek greek = Greek::None>
-  Eigen::ArrayXd multiStrikeSingleMaturity(
+  template<auto cf, ComputationType type, Right right, Greek greek = Greek::none>
+  Eigen::ArrayXd multi_strike_single_maturity(
     double x0,
     double tau,
     const Eigen::ArrayXd& strike_arr,
@@ -247,18 +247,18 @@ namespace optvec {
     Eigen::ArrayXd k = Eigen::ArrayXd::LinSpaced(N, 0, N-1);
     Eigen::ArrayXd u = k*std::numbers::pi_v<double>/l;
 
-    static_assert(!(type == ComputationType::Price && greek != Greek::None) &&
-      !(type == ComputationType::Greek && greek == Greek::None),
+    static_assert(!(type == ComputationType::price && greek != Greek::none) &&
+      !(type == ComputationType::greek && greek == Greek::none),
       "Invalid ComputationType and Greek combination"
     );
 
-    Eigen::ArrayXXd v = payoffMultiStrike<right>(strike_arr, log_strike_arr, a, b, u);
-    Eigen::ArrayXd a_k = charfunFactor<cf, type, greek>(x0, tau, r, a, b, l, u, param_arr);
+    Eigen::ArrayXXd v = payoff_multi_strike<right>(strike_arr, log_strike_arr, a, b, u);
+    Eigen::ArrayXd a_k = charfun_factor<cf, type, greek>(x0, tau, r, a, b, l, u, param_arr);
 
-    if constexpr (greek == Greek::None) {
+    if constexpr (greek == Greek::none) {
       Eigen::ArrayXd computation = std::exp(-r*tau)*(v.colwise()*a_k).colwise().sum().transpose();
       return computation;
-    } else if constexpr (greek == Greek::Delta) {
+    } else if constexpr (greek == Greek::delta) {
       Eigen::ArrayXd computation = std::exp(-r*tau)*(v.colwise()*a_k).colwise().sum().transpose()/std::exp(x0);
       return computation;
     } else {
@@ -267,7 +267,7 @@ namespace optvec {
     }
   }
 
-  template<auto cf, ComputationType type, Right right, Greek greek = Greek::None>
+  template<auto cf, ComputationType type, Right right, Greek greek = Greek::none>
   Eigen::ArrayXXd multiStrikeMultiMaturity(
     double x0,
     const Eigen::ArrayXd& tau_arr,
@@ -281,8 +281,8 @@ namespace optvec {
   ) {
     Eigen::ArrayXd k = Eigen::ArrayXd::LinSpaced(N, 0, N-1);
 
-    static_assert(!(type == ComputationType::Price && greek != Greek::None) &&
-      !(type == ComputationType::Greek && greek == Greek::None),
+    static_assert(!(type == ComputationType::price && greek != Greek::none) &&
+      !(type == ComputationType::greek && greek == Greek::none),
       "Invalid ComputationType and Greek combination"
     );
 
@@ -303,12 +303,12 @@ namespace optvec {
         l = b - a;
         u = k*std::numbers::pi_v<double>/l;
 
-        v = payoffMultiStrike<right>(strike_arr, log_strike_arr, a, b, u);
-        a_k = charfunFactor<cf, type, greek>(x0, tau_arr(t), r , a, b, l, u, param_arr);
+        v = payoff_multi_strike<right>(strike_arr, log_strike_arr, a, b, u);
+        a_k = charfun_factor<cf, type, greek>(x0, tau_arr(t), r , a, b, l, u, param_arr);
 
-        if constexpr (greek == Greek::None) {
+        if constexpr (greek == Greek::none) {
           computation.row(t) = std::exp(-r*tau_arr(t))*(v.colwise()*a_k).colwise().sum();
-        } else if constexpr (greek == Greek::Delta) {
+        } else if constexpr (greek == Greek::delta) {
           computation.row(t) = std::exp(-r*tau_arr(t))*(v.colwise()*a_k).colwise().sum()/std::exp(x0);
         } else {
           computation.row(t) = std::exp(-r*tau_arr(t))*(v.colwise()*a_k).colwise().sum()/std::exp(2*x0);

@@ -9,7 +9,7 @@ namespace optvec {
     inline double square(double x) {
       return x*x;
     }
-    inline double invSquare(double x) {
+    inline double inv_square(double x) {
       return 1/(x*x);
     }
     inline double pdf(double x) {
@@ -18,6 +18,8 @@ namespace optvec {
     inline double cdf(double x) {
       return 0.5*(1 + std::erf(x/std::sqrt(2)));
     }
+    
+    // IV solver functions
     inline std::vector<double> init_eval(
       double s0,
       double strike,
